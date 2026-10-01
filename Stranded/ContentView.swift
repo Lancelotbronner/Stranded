@@ -5,6 +5,9 @@ struct ContentView: View {
 	@State private var text = ""
 	@State private var prompt = ""
 	@State private var isThinking = false
+#if DEBUG
+	@State private var showRawEntries = false
+#endif
 
 	var body: some View {
 		VStack {
@@ -27,6 +30,19 @@ struct ContentView: View {
 				print(error.localizedDescription, error)
 			}
 		}
+		.toolbar {
+#if DEBUG
+			Button("Raw entries", systemImage: "list.bullet.rectangle") {
+				showRawEntries = true
+			}
+			.help("Show the raw transcript entries")
+#endif
+		}
+#if DEBUG
+		.sheet(isPresented: $showRawEntries) {
+			RawEntriesView(session: Assistant.session)
+		}
+#endif
 	}
 }
 
@@ -36,8 +52,9 @@ private struct TranscriptView: View {
 	let transcript: Transcript
 
 	var body: some View {
-		List(transcript.history) { entry in
+		List(transcript) { entry in
 			EntryView(entry: entry)
+				.listRowSeparator(.hidden)
 		}
 		.listStyle(.plain)
 	}
@@ -49,19 +66,23 @@ private struct EntryView: View {
 
 	var body: some View {
 		switch entry {
+		case let .instructions(instructions):
+			InstructionsView(instructions: instructions)
 		case let .prompt(prompt):
 			PromptView(prompt: prompt)
 		case let .response(response):
 			ResponseView(response: response)
 		case let .reasoning(reasoning):
-			ReasoningView(segments: reasoning.segments)
+			ReasoningView(reasoning: reasoning)
 		case let .toolCalls(calls):
-			ForEach(Array(calls.enumerated()), id: \.offset) { _, call in
+			ForEach(calls) { call in
 				ToolCallView(call: call)
 			}
 		case let .toolOutput(output):
 			ToolOutputView(output: output)
-		default:
+		case let .data(data):
+			Text("data: \(String(describing: data))")
+		@unknown default:
 			EmptyView()
 		}
 	}
@@ -74,9 +95,7 @@ private struct PromptView: View {
 
 	var body: some View {
 		Text(segmentsText(of: prompt.segments))
-			.padding(.horizontal, 10)
-			.padding(.vertical, 6)
-			.background(Color.accentColor.opacity(0.25), in: RoundedRectangle(cornerRadius: 12))
+			.padding(.leading)
 			.frame(maxWidth: .infinity, alignment: .trailing)
 	}
 }
@@ -85,22 +104,17 @@ private struct ResponseView: View {
 	let response: Transcript.Response
 
 	var body: some View {
-		let text = segmentsText(of: response.segments)
-		if !text.isEmpty {
-			Text(text)
-				.padding(.horizontal, 10)
-				.padding(.vertical, 6)
-				.background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
-				.frame(maxWidth: .infinity, alignment: .leading)
-		}
+		Text(segmentsText(of: response.segments))
+			.padding(.trailing)
+			.frame(maxWidth: .infinity, alignment: .leading)
 	}
 }
 
 private struct ReasoningView: View {
-	let segments: [Transcript.Segment]
+	let reasoning: Transcript.Reasoning
 
 	var body: some View {
-		let text = segmentsText(of: segments)
+		let text = segmentsText(of: reasoning.segments)
 		if !text.isEmpty {
 			VStack(alignment: .leading, spacing: 2) {
 				Text("reasoning")
@@ -124,25 +138,20 @@ private struct ToolCallView: View {
 		VStack(alignment: .leading, spacing: 6) {
 			Label(call.toolName, systemImage: "power")
 				.font(.subheadline.weight(.semibold))
-			detail
+			switch call.toolName {
+			case AirlockTool().name:
+				AirlockToolCallView(arguments: call.arguments)
+			case LifesystemTool().name:
+				LifesystemToolCallView(arguments: call.arguments)
+			case NavigationTool().name:
+				NavigationToolCallView(arguments: call.arguments)
+			default:
+				GenericArgumentsView(arguments: call.arguments)
+			}
 		}
-		.padding(10)
-		.background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+		.padding()
+		.background(.quinary, in: .rect(cornerRadius: 10))
 		.frame(maxWidth: .infinity, alignment: .leading)
-	}
-
-	@ViewBuilder
-	private var detail: some View {
-		switch call.toolName {
-		case AirlockTool().name:
-			AirlockToolCallView(arguments: call.arguments)
-		case LifesystemTool().name:
-			LifesystemToolCallView(arguments: call.arguments)
-		case NavigationTool().name:
-			NavigationToolCallView(arguments: call.arguments)
-		default:
-			GenericArgumentsView(arguments: call.arguments)
-		}
 	}
 }
 
@@ -310,7 +319,137 @@ private func scalarText(of content: GeneratedContent) -> String {
 	}
 }
 
-#Preview {
-	ContentView()
-		.padding()
+#if DEBUG
+
+// MARK: - Debug views
+
+/// A dim, view of the developer-provided instructions.
+private struct InstructionsView: View {
+	let instructions: Transcript.Instructions
+
+	var body: some View {
+		DisclosureGroup {
+			Text(segmentsText(of: instructions.segments))
+				.font(.footnote)
+				.foregroundStyle(.secondary)
+		} label: {
+			Label {
+				Text("instructions")
+					.font(.headline)
+			} icon: {
+				Image(systemName: "text.page")
+			}
+		}
+		.monospaced()
+		ForEach(instructions.toolDefinitions, id: \.name) { tool in
+			DisclosureGroup {
+				GenerationSchemaView(schema: tool.parameters)
+					.font(.footnote)
+			} label: {
+				ToolDefinitionLabel(tool: tool)
+			}
+		}
+	}
+}
+
+struct ToolDefinitionLabel: View {
+	let tool: Transcript.ToolDefinition
+
+	var body: some View {
+		Label {
+			Text(tool.name)
+				.font(.headline)
+			Text(tool.description)
+				.font(.subheadline)
+				.foregroundStyle(.secondary)
+		} icon: {
+			Image(systemName: "wrench.adjustable")
+		}
+		.monospaced()
+	}
+}
+
+struct GenerationSchemaView: View {
+	let schema: GenerationSchema
+
+	var body: some View {
+		Text(String(describing: schema))
+			.monospaced()
+	}
+}
+
+/// A debug sheet listing every transcript entry, including instructions,
+/// in raw form.
+private struct RawEntriesView: View {
+	let session: LanguageModelSession
+	@Environment(\.dismiss) private var dismiss
+
+	var body: some View {
+		NavigationStack {
+			List(Array(session.transcript.enumerated()), id: \.offset) { index, entry in
+				Text("\(index): \(rawText(of: entry))")
+					.font(.system(.footnote, design: .monospaced))
+					.textSelection(.enabled)
+			}
+			.navigationTitle("Raw transcript entries")
+			.toolbar {
+				Button("Done") {
+					dismiss()
+				}
+			}
+		}
+		.frame(minWidth: 500, minHeight: 400)
+	}
+}
+
+/// A raw, debug-oriented textual rendering of a transcript entry.
+private func rawText(of entry: Transcript.Entry) -> String {
+	switch entry {
+	case let .instructions(instructions):
+		"instructions: \(segmentsText(of: instructions.segments))"
+	case let .prompt(prompt):
+		"prompt: \(segmentsText(of: prompt.segments))"
+	case let .response(response):
+		"response: \(segmentsText(of: response.segments))"
+	case let .reasoning(reasoning):
+		"reasoning: \(segmentsText(of: reasoning.segments))"
+	case let .toolCalls(calls):
+		"toolCalls:\n" + calls
+			.map { call in "  \(call.toolName) \(call.arguments.jsonString)" }
+			.joined(separator: "\n")
+	case let .toolOutput(output):
+		"toolOutput(\(output.toolName)): \(segmentsText(of: output.segments))"
+	case let .data(data):
+		"data: \(String(describing: data.contentType)) (\(data.content.count) bytes)"
+	default:
+		String(describing: entry)
+	}
+}
+
+#endif
+
+#Preview("Transcript") {
+	let transcript = Transcript(entries: [
+		.instructions(.init(
+			segments: [
+				.text(.init(content: "These are instructions"))
+			],
+			toolDefinitions: [
+				.init(name: "airlock", description: "Manipulates airlocks.", parameters: AirlockTool.Arguments.generationSchema)
+			])),
+		.prompt(.init(
+			segments: [
+				.text(.init(content: "Open the cargo bay airlock"))
+			])),
+		.toolCalls(.init([
+			.init(id: UUID().uuidString, toolName: "airlock", arguments: AirlockTool.Arguments(identifier: 1, command: .open).generatedContent),
+		])),
+		.toolOutput(.init(id: UUID().uuidString, toolName: "airlock", segments: [
+			.text(.init(content: "airlock 1 (cargo bay) opened"))
+		])),
+		.response(.init(segments: [
+			.text(.init(content: "The airlock was opened."))
+		]))
+	])
+	TranscriptView(transcript: transcript)
 }
