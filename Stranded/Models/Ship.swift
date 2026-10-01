@@ -176,7 +176,7 @@ nonisolated final class Lifesystems: CustomStringConvertible {
 			defer { isEnabled = false }
 			return !isEnabled ? "The lifesystems were already disabled." : "Lifesystems disabled."
 		case .enable:
-			defer { isEnabled = false }
+			defer { isEnabled = true }
 			return !isEnabled ? "The lifesystems were already enabled." : "Lifesystems enabled."
 		case .vent:
 			defer { oxygen = 0 }

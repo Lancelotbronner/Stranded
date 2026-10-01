@@ -11,39 +11,40 @@ and honest enough to keep you alive.
 - **FoundationModels** does the LLM work: a `LanguageModelSession` runs with a
   `DynamicProfile` that supplies `Instructions` plus a set of `Tool`s. The model
   calls tools, gets string results, and decides what to tell the user.
-- **`Ship`** (`Ship.swift`) is the single source of truth for ship state: an
+- **`Ship`** (`Models/Ship.swift`) is the single source of truth for ship state: an
   `@Observable final class` with a `static var current` singleton. It holds subsystems
-  (thrusters, fuel tanks, airlocks, lifesystems, navigation), each `@Observable`
-  and `CustomStringConvertible` so it can render itself as text for the model.
-  Ship data models (`System`, `Station`, `Airlock`, `Lifesystems`) all implement
-  `apply(command) -> String` — they are both mutable state and tool backends.
-- **Two tool styles coexist** (migration in progress):
-  1. *Monolithic command enum* — `SendCommandToShip` (`Tools.swift`) takes a
-     `@Generable` `ShipCommand` enum (`Command.swift`) and dispatches in
-     `Ship.apply(_:)`. The command hierarchy is where the AI's "vocab" is declared.
-  2. *Per-device discrete tools* — `AirlockTool`, `LifesystemTool` (in `Tools/`)
-     each model one ship device, carry a `@Generable` command enum, and embed the
-     current device state in their `description` so the model sees live status.
-- **`Assistant`** (`Assistant.swift`) holds the shared static `session`.
-  **`AssistantProfile`** (`Profiles/AssistantProfile.swift`) is where tools get
-  registered into the session.
+  (thrusters, fuel tanks, airlocks, lifesystems, navigation), each `@Observable` and
+  `CustomStringConvertible` so it can render itself as text for the model. Each
+  subsystem implements `apply(command) -> String` — it is both mutable state and the
+  backend that a tool calls into. The top-level `Ship` class is pure state (it has no
+  `apply` of its own); all commands flow through the per-device tools.
+- **One tool per device** — the `Tools/` directory holds a `Tool` for each ship
+  subsystem: `AirlockTool`, `LifesystemTool`, `NavigationTool`. Each tool owns its
+  `@Generable` command enum (e.g. `LifesystemCommand` lives in `LifesystemTool.swift`),
+  embeds a short description, and dispatches to `Ship.current.<subsystem>.apply(_:)`.
+  There is no longer a monolithic `ShipCommand` hierarchy — the old
+  `SendCommandToShip`/`Command.swift` design was removed in favour of these.
+- **`Assistant`** (an enum with a static `session`, defined in `App.swift`) holds the
+  shared `LanguageModelSession`. **`AssistantProfile`**
+  (`Profiles/AssistantProfile.swift`) is where the tools are registered into the session
+  and where the *current ship status* (`Ship.current.description`) is injected into the
+  `Instructions`, so the model always sees live state, not just per-tool descriptions.
+- **`ContentView`** is the UI: a transcript of the session plus a text field; submitting
+  calls `session.respond(to:)`.
 
-## The active task: migrating to device-based tools
+## Adding a new device
 
-The commit history shows a deliberate move away from the single `ShipCommand`
-hierarchy toward one tool per device. When adding a new device:
-
-1. Model the device as an `@Observable` type in `Ship.swift` with an
+1. Model the device as an `@Observable` type in `Models/Ship.swift` with an
    `apply(_:)` method and a `CustomStringConvertible` `description`.
 2. Add it to `Ship` (e.g. `var lifesystems = Lifesystems()`).
-3. Create a tool in `Tools/` conforming to `Tool` with a `@Generable`
-   `Arguments` struct (mark it `@unchecked Sendable`, as the existing tools do).
+3. Create a tool in `Tools/` conforming to `Tool` with a `@Generable` `Arguments`
+   struct (mark it `@unchecked Sendable`, as the existing tools do), and define its
+   command enum there.
 4. **Register the tool in `AssistantProfile`** — a tool that is not in the profile
    will never be called. This step is easy to forget.
 
-Watch for `@Generable` name collisions: a command enum (e.g. `LifesystemCommand`)
-should be defined exactly once. It currently appears in both `Ship.swift` and
-`Tools/LifesystemTool.swift` — consolidate into one declaration.
+Keep each `@Generable` command enum defined exactly once (in its tool's file); duplicate
+declarations across files cause name collisions.
 
 ## Commands / Building
 
@@ -62,13 +63,13 @@ may not work as expected.
 - `@Generable` is applied to enums/structs whose cases/fields the model can fill in;
   use `@Guide` to describe a field, and `@Generable(description:)` to describe a whole
   command.
-- Tools return `String` results (not structs) — these are what the model "sees".
+- Tools and subsystems return `String` results — these are what the model "sees".
   `description` properties are the model-facing representation of state.
 - Subsystems marked `nonisolated` so tools (which run off the main actor) can call them.
+- Small helpers live in `Swift+.swift` (a safe `Array` subscript and a `String.indented`
+  helper used to indent the ship description in the profile instructions).
 
-## Current rough edges (WIP)
+## Current rough edges
 
-- `Ship.apply(_:)` only handles `.getShipStatus` and `.navigation`; other
-  subsystems are reached through their own discrete tools, not the monolithic path.
-- `LifesystemTool` is not yet registered in `AssistantProfile`.
-- `LifesystemTool` still has commented-out `identifier` arguments.
+- `LifesystemTool` still has commented-out `identifier` arguments (leftover from a
+  per-instance design; a single `Lifesystems` has no identifier).
