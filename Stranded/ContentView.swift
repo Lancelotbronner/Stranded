@@ -25,6 +25,7 @@ struct ContentView: View {
 			defer { isThinking = false }
 			do {
 				isThinking = true
+				Ship.current.tick()
 				try await Assistant.session.respond(to: "\(prompt)")
 			} catch {
 				print(error.localizedDescription, error)
@@ -145,6 +146,12 @@ private struct ToolCallView: View {
 				LifesystemToolCallView(arguments: call.arguments)
 			case NavigationTool().name:
 				NavigationToolCallView(arguments: call.arguments)
+			case EnginesTool().name:
+				EnginesToolCallView(arguments: call.arguments)
+			case ReactorTool().name:
+				ReactorToolCallView(arguments: call.arguments)
+			case CargoTool().name:
+				CargoToolCallView(arguments: call.arguments)
 			default:
 				GenericArgumentsView(arguments: call.arguments)
 			}
@@ -231,7 +238,100 @@ private struct NavigationToolCallView: View {
 					Text("Navigation")
 						.font(.callout.weight(.semibold))
 					Spacer()
-					Text(navigation.station.map { "docked at \($0.name)" } ?? "system: \(navigation.system.name)")
+					Text(navigation.isTraveling
+						? "bound for \(navigation.destination?.name ?? "?") (\(navigation.eta)h)"
+						: (navigation.station.map { "docked at \($0.name)" } ?? "system: \(navigation.system.name)"))
+						.font(.callout)
+						.foregroundStyle(.secondary)
+				}
+				Text("command: \(String(describing: args.command))")
+					.font(.callout)
+					.foregroundStyle(.secondary)
+			}
+		} else {
+			GenericArgumentsView(arguments: arguments)
+		}
+	}
+}
+
+/// A card for an engine command, showing the requested command and the
+/// engines' live throttle and fuel.
+private struct EnginesToolCallView: View {
+	let arguments: GeneratedContent
+
+	var body: some View {
+		if let args = try? arguments.value(EnginesTool.Arguments.self) {
+			let engines = Ship.current.engines
+			VStack(alignment: .leading, spacing: 4) {
+				HStack(spacing: 8) {
+					Circle()
+						.fill(engines.fuel > 0 ? Color.orange : Color.red)
+						.frame(width: 10, height: 10)
+					Text("Engines")
+						.font(.callout.weight(.semibold))
+					Spacer()
+					Text("throttle \(Int(engines.throttle * 100))% · fuel \(Int(engines.fuel))")
+						.font(.callout)
+						.foregroundStyle(.secondary)
+				}
+				Text("command: \(String(describing: args.command))")
+					.font(.callout)
+					.foregroundStyle(.secondary)
+			}
+		} else {
+			GenericArgumentsView(arguments: arguments)
+		}
+	}
+}
+
+/// A card for a reactor command, showing the requested command and the
+/// reactor's live output against the ship's total demand.
+private struct ReactorToolCallView: View {
+	let arguments: GeneratedContent
+
+	var body: some View {
+		if let args = try? arguments.value(ReactorTool.Arguments.self) {
+			let reactor = Ship.current.reactor
+			let deficit = Ship.current.powerDemand > reactor.output
+			VStack(alignment: .leading, spacing: 4) {
+				HStack(spacing: 8) {
+					Circle()
+						.fill(deficit ? Color.red : Color.green)
+						.frame(width: 10, height: 10)
+					Text("Reactor")
+						.font(.callout.weight(.semibold))
+					Spacer()
+					Text("\(Int(reactor.output)) / \(Int(reactor.capacity)) · demand \(Int(Ship.current.powerDemand))")
+						.font(.callout)
+						.foregroundStyle(deficit ? .red : .secondary)
+				}
+				Text("command: \(String(describing: args.command))")
+					.font(.callout)
+					.foregroundStyle(.secondary)
+			}
+		} else {
+			GenericArgumentsView(arguments: arguments)
+		}
+	}
+}
+
+/// A card for a cargo command, showing the requested command and the
+/// hold's live contents and the ship's credits.
+private struct CargoToolCallView: View {
+	let arguments: GeneratedContent
+
+	var body: some View {
+		if let args = try? arguments.value(CargoTool.Arguments.self) {
+			let cargo = Ship.current.cargo
+			VStack(alignment: .leading, spacing: 4) {
+				HStack(spacing: 8) {
+					Circle()
+						.fill(Color.teal)
+						.frame(width: 10, height: 10)
+					Text("Cargo")
+						.font(.callout.weight(.semibold))
+					Spacer()
+					Text("\(cargo.items.count) items · \(Int(Ship.current.credits))cr")
 						.font(.callout)
 						.foregroundStyle(.secondary)
 				}

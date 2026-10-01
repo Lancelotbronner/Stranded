@@ -3,8 +3,7 @@
 A SwiftUI app built on Apple's **FoundationModels** framework. You play the pilot of a
 small spaceship; you cannot operate the ship directly, only by talking to the onboard AI.
 The AI has *tools* it calls to run ship commands (e.g. opening an airlock) and it decides
-what information to relay back to the pilot. The "game" is about whether the AI is smart
-and honest enough to keep you alive.
+what information to relay back to the pilot.
 
 ## Architecture
 
