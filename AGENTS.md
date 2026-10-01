@@ -46,16 +46,9 @@ and honest enough to keep you alive.
 Keep each `@Generable` command enum defined exactly once (in its tool's file); duplicate
 declarations across files cause name collisions.
 
-## Commands / Building
-
-This is an Xcode project (`Stranded.xcodeproj`), not a CLI- or script-driven build:
-
-- Open `Stranded.xcodeproj` in Xcode and run the scheme, or
-- `xcodebuild -project Stranded.xcodeproj -scheme Stranded`
-
-`FoundationModels` is Apple's on-device model API (requires a recent macOS/visionOS
-and a Metal-capable machine), so building for very old targets or in a headless CI
-may not work as expected.
+## Build
+Xcode is connected over MCP. Build with the Xcode tools and read the diagnostics yourself before claiming something works.
+Do not edit`project.xcproj` directly — use the Xcode project-settings tools.
 
 ## Conventions
 
