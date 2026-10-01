@@ -1,10 +1,3 @@
-//
-//  Ship.swift
-//  Stranded
-//
-//  Created by Christophe Bronner on 2026-03-24.
-//
-
 import SwiftUI
 
 @Observable
@@ -24,16 +17,8 @@ final class Ship: CustomStringConvertible {
 		thrusters: \(thrusters)
 		fuel tanks: \(tanks)
 		airlocks: \(airlocks)
-		lifesystems: \(lifesystems)
+		lifesystems:\n\(lifesystems.description.indented)
 		"""
-	}
-
-	func apply(_ command: ShipCommand) -> String {
-		switch command {
-		case .getShipStatus: "\(self)"
-		case let .lifesystem(cmd): lifesystems.apply(cmd)
-		case let .navigation(cmd): navigation.apply(cmd)
-		}
 	}
 }
 
@@ -172,7 +157,7 @@ enum AirlockStatus: String, Equatable {
 }
 
 @Observable
-final class Lifesystems: CustomStringConvertible {
+nonisolated final class Lifesystems: CustomStringConvertible {
 	var isEnabled = true
 	var oxygen = 1.0
 

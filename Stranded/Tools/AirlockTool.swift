@@ -1,18 +1,10 @@
-//
-//  AirlockTool.swift
-//  Stranded
-//
-//  Created by Christophe Bronner on 2026-08-16.
-//
-
 import FoundationModels
 
 struct AirlockTool: Tool, @unchecked Sendable {
 	var name: String { "airlock" }
 
 	var description: String {
-		let airlocks = Ship.current.airlocks.map { "- \($0)" }.joined(separator: "\n")
-		return "Control any of the following airlocks:\n\(airlocks)"
+		"Control any airlock"
 	}
 
 	@Generable

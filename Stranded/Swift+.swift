@@ -1,10 +1,3 @@
-//
-//  Swift+.swift
-//  Stranded
-//
-//  Created by Christophe Bronner on 2026-03-24.
-//
-
 extension Array {
 	subscript(safely i: Int) -> Element? {
 		get { indices.contains(i) ? self[i] : nil }
@@ -15,5 +8,11 @@ extension Array {
 			default: break
 			}
 		}
+	}
+}
+
+extension String {
+	var indented: String {
+		"\t" + replacing("\n", with: "\n\t")
 	}
 }

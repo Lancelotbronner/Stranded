@@ -1,10 +1,3 @@
-//
-//  AssistantProfile.swift
-//  Stranded
-//
-//  Created by Christophe Bronner on 2026-08-16.
-//
-
 import FoundationModels
 
 struct AssistantProfile: LanguageModelSession.DynamicProfile {
@@ -13,9 +6,13 @@ struct AssistantProfile: LanguageModelSession.DynamicProfile {
 			Instructions {
 				"You are the onboard AI for the USS Horizon, operating the space ship for the captain."
 				"If tools reply with an issue you must fix it and then call the tool again."
+
+				"Current status:"
+				Ship.current.description
 			}
 			AirlockTool()
-			SendCommandToShip()
+			LifesystemTool()
+			NavigationTool()
 		}
 	}
 }

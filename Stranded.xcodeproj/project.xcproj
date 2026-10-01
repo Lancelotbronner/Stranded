@@ -11,6 +11,7 @@
     ],
   },
   "files": [
+    { "path": "AGENTS.md" },
     { "path": "README.md" },
     { "kind": "folder", "path": "Stranded", "target-membership": [ "Stranded" ] },
     {

@@ -1,22 +1,21 @@
-//
-//  Command.swift
-//  Stranded
-//
-//  Created by Christophe Bronner on 2026-03-24.
-//
-
 import FoundationModels
 
-@Generable
-enum ShipCommand {
-	case getShipStatus
-	case lifesystem(LifesystemCommand)
-	case navigation(NavigationCommand)
-}
+struct NavigationTool: Tool, @unchecked Sendable {
+	var name: String { "navigation" }
 
-@Generable(description: "Commands applicable to the life support systems")
-enum LifesystemCommand {
-	case status, enable, disable, vent
+	var description: String {
+		"Get information about destinations"
+	}
+
+	@Generable
+	struct Arguments {
+		@Guide(description: "the command to execute")
+		var command: NavigationCommand
+	}
+
+	func call(arguments: Arguments) async throws -> String {
+		await Ship.current.navigation.apply(arguments.command)
+	}
 }
 
 @Generable
@@ -36,6 +35,6 @@ public struct SystemInfoCommand {
 @Generable(description: "Retrieves information about a specific station")
 public struct StationInfoCommand {
 	public var name: String
-	@Guide(description: "The name of the system in which to lookup the station, or nil to use the current system")
+	@Guide(description: "The name of the system in which to lookup the station, defaults to the current system if omitted")
 	public var system: String?
 }
