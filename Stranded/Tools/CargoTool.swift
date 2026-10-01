@@ -18,7 +18,7 @@ struct CargoTool: Tool, @unchecked Sendable {
 	}
 
 	func call(arguments: Arguments) async throws -> String {
-		await Ship.current.cargo.apply(arguments.command)
+		Ship.current.cargo.apply(arguments.command)
 	}
 }
 

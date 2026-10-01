@@ -18,7 +18,7 @@ struct ReactorTool: Tool, @unchecked Sendable {
 	}
 
 	func call(arguments: Arguments) async throws -> String {
-		await Ship.current.reactor.apply(arguments.command)
+		Ship.current.reactor.apply(arguments.command)
 	}
 }
 

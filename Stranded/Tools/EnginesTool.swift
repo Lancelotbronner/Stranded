@@ -18,7 +18,7 @@ struct EnginesTool: Tool, @unchecked Sendable {
 	}
 
 	func call(arguments: Arguments) async throws -> String {
-		await Ship.current.engines.apply(arguments.command)
+		Ship.current.engines.apply(arguments.command)
 	}
 }
 

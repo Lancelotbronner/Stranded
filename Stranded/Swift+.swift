@@ -1,4 +1,4 @@
-extension Array {
+nonisolated extension Array {
 	subscript(safely i: Int) -> Element? {
 		get { indices.contains(i) ? self[i] : nil }
 		set {
@@ -11,7 +11,7 @@ extension Array {
 	}
 }
 
-extension String {
+nonisolated extension String {
 	var indented: String {
 		"\t" + replacing("\n", with: "\n\t")
 	}

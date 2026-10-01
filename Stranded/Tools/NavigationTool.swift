@@ -14,7 +14,7 @@ struct NavigationTool: Tool, @unchecked Sendable {
 	}
 
 	func call(arguments: Arguments) async throws -> String {
-		await Ship.current.navigation.apply(arguments.command)
+		Ship.current.navigation.apply(arguments.command)
 	}
 }
 

@@ -16,7 +16,7 @@ struct AirlockTool: Tool, @unchecked Sendable {
 	}
 
 	func call(arguments: Arguments) async throws -> String {
-		let models = await Ship.current.airlocks
+		let models = Ship.current.airlocks
 		let airlock = models.first { $0.identifier == arguments.identifier }
 		guard let airlock else {
 			return "Unknown airlock, valid airlock identifiers are \(models.map(\.identifier.description).joined(separator: ", "))"

@@ -16,7 +16,7 @@ struct LifesystemTool: Tool, @unchecked Sendable {
 	}
 
 	func call(arguments: Arguments) async throws -> String {
-		await Ship.current.lifesystems.apply(arguments.command)
+		Ship.current.lifesystems.apply(arguments.command)
 	}
 }
 
