@@ -10,22 +10,8 @@ import FoundationModels
 @Generable
 enum ShipCommand {
 	case getShipStatus
-	case getListOfAvailableAirlocks
-	case openOrCloseAirlock(CommandForAirlock)
 	case lifesystem(LifesystemCommand)
 	case navigation(NavigationCommand)
-}
-
-@Generable
-struct CommandForAirlock {
-	@Guide(description: "Use \(ShipCommand.getShipStatus) to list available airlocks")
-	var id: Int
-	var command: AirlockCommand
-}
-
-@Generable(description: "Commands applicable to an airlock")
-enum AirlockCommand {
-	case getStatus, openAirlock, closeAirlock
 }
 
 @Generable(description: "Commands applicable to the life support systems")

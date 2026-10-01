@@ -15,7 +15,7 @@ final class Ship: CustomStringConvertible {
 
 	var thrusters = IonThrusters()
 	var tanks = FuelTanks()
-	var airlocks = [Airlock(1), Airlock(2)]
+	var airlocks = [Airlock(1, label: "bridge"), Airlock(2, label: "cargo bay")]
 	var lifesystems = Lifesystems()
 	var navigation = NavigationSystem()
 
@@ -31,8 +31,6 @@ final class Ship: CustomStringConvertible {
 	func apply(_ command: ShipCommand) -> String {
 		switch command {
 		case .getShipStatus: "\(self)"
-		case .getListOfAvailableAirlocks: airlocks.description
-		case let .openOrCloseAirlock(cmd): airlocks[safely: cmd.id - 1]?.apply(cmd.command) ?? "No airlock with id \(cmd.id), available airlocks are \(airlocks.map(\.id.description).joined(separator: ", ")), try again with one of those."
 		case let .lifesystem(cmd): lifesystems.apply(cmd)
 		case let .navigation(cmd): navigation.apply(cmd)
 		}
@@ -140,28 +138,31 @@ final class NavigationSystem: CustomStringConvertible {
 }
 
 @Observable
-final class Airlock: CustomStringConvertible {
-	let id: Int
+nonisolated final class Airlock: CustomStringConvertible {
+	let identifier: Int
+	var label = ""
 	var status = AirlockStatus.closed
 
-	init(_ id: Int) {
-		self.id = id
+	init(_ identifier: Int, label: String = "") {
+		self.identifier = identifier
+		self.label = label
 	}
 
 	var description: String {
-		"airlock \(id): \(status)"
+		let label = label.isEmpty ? "" : " (\(label))"
+		return "airlock \(identifier)\(label): \(status)"
 	}
 
 	func apply(_ command: AirlockCommand) -> String {
 		switch command {
-		case .getStatus:
+		case .status:
 			return "\(self)"
-		case .closeAirlock:
+		case .close:
 			defer { status = .closed }
-			return status == .closed ? "Airlock \(id) was already closed." : "Airlock \(id) closed."
-		case .openAirlock:
+			return status == .closed ? "Airlock \(identifier) was already closed." : "Airlock \(identifier) closed."
+		case .open:
 			defer { status = .open }
-			return status == .open ? "Airlock \(id) was already open." : "Airlock \(id) opened."
+			return status == .open ? "Airlock \(identifier) was already open." : "Airlock \(identifier) opened."
 		}
 	}
 }
